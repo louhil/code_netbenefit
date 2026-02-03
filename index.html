@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Net Benefit surface</title>
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+    }
+    label {
+      display: inline-block;
+      width: 220px;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .info-box {
+      border: 1px solid #aaa;
+      padding: 12px;
+      margin-top: 20px;
+      background-color: #f9f9f9;
+      max-width: 850px;
+    }
+  </style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>Net Benefit surface</h1>
+
+<h2>Surface parameters</h2>
+<label>DFS_grid min:
+  <input id="dfsMin" type="number" step="0.01" value="0.93">
+</label>
+<label>DFS_grid max:
+  <input id="dfsMax" type="number" step="0.01" value="0.98">
+</label><br><br>
+
+<label>tox_grid min:
+  <input id="toxMin" type="number" step="0.01" value="0.15">
+</label>
+<label>tox_grid max:
+  <input id="toxMax" type="number" step="0.01" value="0.35">
+</label><br><br>
+
+<button onclick="run()">Generate plot</button>
+
+<div id="plot" style="width:850px;height:650px;"></div>
+
+<!-- TEXTE EXPLICATIF -->
+<div class="info-box">
+  <p>
+    We compute the net benefit (Δ) as a function of the toxicity rate and the
+    disease-free survival of the experimental arm under several assumptions:
+    <br><br>
+    <b>– Survival curves follow exponential distributions</b><br>
+    <b>– Independence between outcomes</b><br>
+    <b>– No informative censoring</b><br>
+    <b>– Censoring handled using the Gehan approach and not Péron</b><br><br>
+    The red plane represents the couples for which Δ = 0.<br>
+    The color scale from purple to yellow represents the value of the net benefit
+    from the lowest to the highest.
+  </p>
+</div>
+
+</div>
+
+<script>
+function delta(lambdaC, lambdaE, toxC, toxE, d, cutoff) {
+  return (1/(lambdaC+lambdaE))*(1-Math.exp(-(lambdaC+lambdaE)*(cutoff-d)))*
+    ((lambdaE)*Math.exp(-d*lambdaC)-(lambdaC)*Math.exp(-d*lambdaE))+
+    (toxE-toxC)*(1-Math.exp(-lambdaC*d)+
+     Math.exp(-lambdaE*(cutoff-d))*Math.exp(-lambdaC*cutoff)+
+     (lambdaC/(lambdaC+lambdaE))*
+     (Math.exp(-d*lambdaC)-Math.exp(-d*lambdaE)+
+      Math.exp(-cutoff*(lambdaC+lambdaE))*
+      (Math.exp(d*lambdaC)-Math.exp(d*lambdaE))))
+}
+
+function linspace(min, max, n) {
+  const step = (max - min) / (n - 1);
+  return Array.from({ length: n }, (_, i) => min + i * step);
+}
+
+function run() {
+  const dfsMin = +document.getElementById("dfsMin").value;
+  const dfsMax = +document.getElementById("dfsMax").value;
+  const toxMin = +document.getElementById("toxMin").value;
+  const toxMax = +document.getElementById("toxMax").value;
+
+  const time = 36;
+  const cutoff = 78;
+  const d = 0;
+  const DFS_C = 0.98;
+  const toxC = 0.35;
+  const lambdaC = -Math.log(DFS_C) / time;
+
+
+  const n = 50;
+  const DFS = linspace(dfsMin, dfsMax, n);
+  const TOX = linspace(toxMin, toxMax, n);
+
+  let Z = Array.from({ length: n }, () => Array(n));
+
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      const lambdaE = -Math.log(DFS[i]) / time;
+      Z[i][j] = delta(lambdaC, lambdaE, toxC, TOX[j], d, cutoff);
+    }
+  }
+
+
+  let surface = {
+    x: DFS,
+    y: TOX,
+    z: Z,
+    type: 'surface',
+    colorscale: 'Viridis'
+  };
+
+  let zeroPlane = {
+    x: DFS,
+    y: TOX,
+    z: Array.from({ length: n }, () => Array(n).fill(0)),
+    type: 'surface',
+    opacity: 0.4,
+    showscale: false,
+    colorscale: [[0, 'red'], [1, 'red']]
+  };
+
+  Plotly.newPlot('plot', [surface, zeroPlane], {
+    scene: {
+      xaxis: { title: 'DFS (experimental arm)' },
+      yaxis: { title: 'Toxicity rate (experimental arm)' },
+      zaxis: { title: 'Net benefit (Δ)' }
+    }
+  });
+}
+</script>
+
+</body>
+</html>
