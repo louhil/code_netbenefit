@@ -5,22 +5,20 @@ set.seed(2)
 
 
 n = 408 # nombre de patients par bras
-censure = 78
-alpha = 0.025
+censure = 78 # durée de suivi
+alpha = 0.05
 
 surv_C = 0.98
 tox_C = 0.35
 surv_T = 0.98
 tox_T = 0.22
-beta_tox = 0
 
 
-simuler_bras = function(n, surv, tox, censure, beta_tox = 0) {
+simuler_bras = function(n, surv, tox, censure) {
   lambda = -log(surv) / 36
   tox_bin = rbinom(n, 1, tox)
-  lambda_i = lambda * exp(beta_tox * tox_bin)
   
-  PFS_av = rexp(n, rate = lambda_i)
+  PFS_av = rexp(n, rate = lambda)
   status_PFS = as.integer(PFS_av <= censure)
   PFS = pmin(PFS_av, censure)
   

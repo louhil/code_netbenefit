@@ -11,7 +11,7 @@ library(purrr)
 library(progress)
 
 n = 408 # nb de patients par bras
-censure = 78 # date de point
+censure = 78 # durée de suivi
 nsim = 1000 # nb de simulations
 alpha = 0.05 # risque de première espèce
 
@@ -162,8 +162,7 @@ resultats_final = resultats %>%
   ) %>%
   dplyr::select(surv_T, tox_T, delta_moyen, pct_test_accepte, pct_patients_censures, pct_paires_NC, pct_paires_classées_PFS, pct_paires_classées_tox)
 
-#library(DT)
-#DT::datatable(resultats_final, options = list(pageLength = 12))
+
 
 library(dplyr)
 library(ggplot2)
@@ -176,12 +175,12 @@ pct_paires_classees_PFS = mean(res_scenario$pct1, na.rm = TRUE)*100
 pct_paires_classees_tox = mean(res_scenario$pct2, na.rm = TRUE)*100
 pct_patients_censures = mean(res_scenario$pct_patients_censures, na.rm = TRUE)*100
 
-res_scenario <- res_scenario %>%
+res_scenario = res_scenario %>%
   mutate(
     rejet_H0 = if_else(pval < alpha, "H0 rejetée", "H0 non rejetée")
   )
 
-subtitle_text <- sprintf(
+subtitle_text = sprintf(
   "%% tests où (H0) est rejeté : %.1f%%\n%% paires non classées : %.1f%%\n%% paires classées PFS : %.1f%%\n%% paires classées tox : %.1f%%\n%% patients censurés : %.1f%%",
   pct_test_accepte,
   pct_paires_NC,

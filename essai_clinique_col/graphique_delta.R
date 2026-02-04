@@ -1,3 +1,6 @@
+# permet de tracer la surface du bénéfice net pour une grille de DFS/tox du bras
+# expérimental
+
 library(BuyseTest)
 library(survival)
 library(plotly)
@@ -5,10 +8,10 @@ library(future)
 library(furrr)
 
 set.seed(1)
-n = 408
-n_rep = 500
-hr_seq = seq(1, 3.6, length.out = 20)
+n = 408 # nb de patients par bras
+n_rep = 1000 # nb de simulations pour chaque scénario
 
+hr_seq = seq(1, 3.6, length.out = 20)
 tox_seq = seq(0.15, 0.35, length.out = 20)
 param_grid = expand.grid(hr = hr_seq, tox = tox_seq)
 
